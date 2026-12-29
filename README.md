@@ -4,13 +4,13 @@
 
 Two brothers wake as koi on the night the moon shatters. A thread of golden silk stretches between them. Take one end each, swim upriver and bring the six pieces home.
 
-**[Download the standalone game](https://github.com/bmanzzs/twinwake/releases/latest/download/Twinwake.html)** · [Private releases](https://github.com/bmanzzs/twinwake/releases)
+**[Play Twinwake in your browser](https://bmanzzs.github.io/twinwake/)** · [Download the standalone game](https://github.com/bmanzzs/twinwake/releases/latest/download/Twinwake.html)
 
 ## Play together from different places
 
-1. Save `Twinwake.html` and share that file with your partner. You can send it directly even if only one of you has access to this repository.
-2. Both players open their copy in desktop Chrome or Edge. Use the same version. Open the actual file from disk, outside any archive or chat preview.
-3. Player one selects **Host online** and shares the six-character room code. Player two selects **Join with code**. The dash in the code is optional.
+1. Open [Twinwake](https://bmanzzs.github.io/twinwake/) in Chrome or Edge.
+2. Select **Host online** and **Copy invite link**. Send your partner the link and keep the host tab open.
+3. Your partner opens the link and selects **Join room**. You can also share the six-character code and use **Join with code** on the title screen.
 4. The host selects a new voyage or a checkpoint. **Standard** starts you with six hearts. **Gentle** gives you more hearts, slower enemies and shorter guardian battles.
 
 Allow about an hour for a first run. There are 18 crossings and six guardian fights. Automated pairs took about 45–47 minutes of active play. Reading, discussing upgrades and retrying crossings add time.
@@ -40,7 +40,7 @@ Press **Esc** or **Start** to pause. Either online player can pause and resume. 
 
 The host's browser keeps one checkpoint at the start of each crossing or guardian fight. If you both fall, retry the stage with an extra heart each, up to three. You keep previous blessings. Finish choosing your gifts and wait for the next stage screen before closing the game.
 
-Use the same browser profile and file location to continue. Private browsing, clearing site data or moving the file can make a local save unavailable. The last checkpoint remains available after the ending for a rematch.
+Use the same browser profile and address to continue. The website and downloaded file have separate saves. Private browsing, clearing site data or moving the file can make a local save unavailable. The last checkpoint remains available after the ending for a rematch.
 
 Keep the host window open during an interruption. The game pauses and tries to reconnect. A guest who has closed the game can reopen it and rejoin with the same code. If the host closes the game, host a new room and choose **Continue**.
 
@@ -48,7 +48,7 @@ Online play uses public matchmaking services and a direct WebRTC connection when
 
 ## Build and test
 
-Use Node.js 24. The build has no package dependencies. The template in `src` needs the build step. The output includes the renderer, art, score and networking in one HTML file.
+Use Node.js 24. The standalone build has no package dependencies and includes the renderer, art, score and networking in one HTML file. The Pages workflow builds and publishes the web version when changes land on `main`. To build that version locally, run `npm ci --prefix tools` and `node tools/build.mjs --pages`. Serve `release/pages` over HTTP on localhost.
 
 ```sh
 node tools/build.mjs
@@ -63,10 +63,11 @@ The browser checks use separate temporary Chrome profiles. They default to Chrom
 node test/browser.mjs
 node test/browser.mjs online
 node test/browser.mjs online relay
+TWIN_URL=https://bmanzzs.github.io/twinwake/ node test/browser.mjs online invite
 node test/finish.mjs
 ```
 
-The first three smoke tests exercise the UI and advance selected win and loss states to check transitions. The last one runs both koi through every objective in accelerated time in the actual HTML build.
+The smoke tests exercise the UI and advance selected win and loss states to check transitions. The last one runs both koi through every objective in accelerated time in the actual HTML build.
 
 ## Production notes
 

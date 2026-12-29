@@ -115,6 +115,19 @@ const wake = (() => {
     host = () => mode === 'host',
     online = () => host() || guest();
   const saved = () => save && save.index >= 0 && save.index < 24;
+  // The room code stays in the fragment, outside the request to GitHub Pages.
+  const web = location.protocol === 'https:' || location.protocol === 'http:';
+  const inviteCode = () =>
+    web && /^#join=[A-HJ-NP-Z2-9]{6}$/i.test(location.hash) ? location.hash.slice(6).toUpperCase() : '';
+  async function copyInvite(asLink) {
+    const value = asLink ? location.origin + location.pathname + '#join=' + Net.code : Net.pretty(Net.code);
+    try {
+      await navigator.clipboard.writeText(value);
+      toast(asLink ? 'Invite link copied' : 'Code copied');
+    } catch {
+      window.prompt(asLink ? 'Copy this invite link' : 'Copy this room code', value);
+    }
+  }
   const link = () => Net.links.find((l) => l.up);
   const send = (m) => link()?.send(m);
   function toast(msg) {
@@ -190,25 +203,46 @@ const wake = (() => {
         'guide',
       );
     } else if (page === 'join') {
-      html = panel(
-        sub('Online co-op') +
-          '<h2>Join a voyage</h2><p>Enter the six letters and numbers from your host.</p><input id="code" placeholder="ABC123" inputmode="text" autocomplete="off" spellcheck="false" maxlength="7" aria-label="Room code">' +
-          main('connect', 'Connect') +
-          back(),
-      );
+      html = inviteCode()
+        ? panel(
+            sub('Online co-op') +
+              '<h2>Join your partner</h2><p>You’re invited to play as ' +
+              playerName(1) +
+              '.</p>' +
+              '<div class="code">' +
+              Net.pretty(inviteCode()) +
+              '</div>' +
+              main('connect', 'Join room') +
+              back(),
+          )
+        : panel(
+            sub('Online co-op') +
+              '<h2>Join a voyage</h2><p>Enter the six letters and numbers from your host.</p><input id="code" placeholder="ABC123" inputmode="text" autocomplete="off" spellcheck="false" maxlength="7" aria-label="Room code">' +
+              main('connect', 'Connect') +
+              back(),
+          );
     } else if (page === 'wait' || page === 'rejoin') {
       const h = host();
       html = panel(
         sub(h ? 'You are ' + playerName(0) : 'You are ' + playerName(1)) +
           '<h2>' +
-          (page === 'rejoin' ? 'Voyage paused' : h ? 'Share this code' : 'Joining your partner') +
+          (page === 'rejoin'
+            ? 'Voyage paused'
+            : h
+              ? web
+                ? 'Invite your partner'
+                : 'Share this code'
+              : 'Joining your partner') +
           '</h2><div class="code">' +
           Net.pretty(Net.code) +
           '</div>' +
-          (h
-            ? '<p>Have your partner open Twinwake and choose <b>Join with code</b>.</p>' +
-              btn('copy', 'Copy code', 'action gold', 'copy')
-            : '') +
+          (h && web
+            ? '<p>Send a private invite link or share the code above.<br>Keep this window open while you play.</p>' +
+              row(btn('invite', 'Copy invite link', 'action gold', 'copy'), btn('copy', 'Copy code'))
+            : h
+              ? '<p>Have your partner open Twinwake and choose <b>Join with code</b>.</p>' +
+                btn('copy', 'Copy code', 'action gold', 'copy')
+              : '') +
           '<div class="net" id="net"></div>' +
           back(),
       );
@@ -388,7 +422,7 @@ const wake = (() => {
     screen.innerHTML = html;
     bar();
     if ($('net') && page !== 'ready') $('net').textContent = Net.st;
-    if (page === 'join') $('code').focus();
+    if (page === 'join') ($('code') || $('connect')).focus();
     const song =
       g && ['play', 'pause', 'chapter', 'defeat', 'loot', 'rejoin'].includes(page)
         ? tracks[g.c][g.s]
@@ -423,6 +457,7 @@ const wake = (() => {
     show();
   }
   function title() {
+    if (inviteCode()) window.history.replaceState(null, '', location.pathname + location.search);
     mode = '';
     Net.stop();
     run = g = target = choices = chosen = null;
@@ -529,7 +564,7 @@ const wake = (() => {
         go('join');
         break;
       case 'connect': {
-        let code = Net.clean($('code').value);
+        let code = inviteCode() || Net.clean($('code')?.value || '');
         if (code.length !== 6) {
           toast('Enter all six characters.');
           return;
@@ -537,11 +572,9 @@ const wake = (() => {
         room('guest', code);
         break;
       }
+      case 'invite':
       case 'copy':
-        navigator.clipboard
-          ?.writeText(Net.pretty(Net.code))
-          .then(() => toast('Code copied'))
-          .catch(() => toast('Select the code to copy it.'));
+        copyInvite(id === 'invite');
         break;
       case 'local':
       case 'solo':
@@ -1001,7 +1034,11 @@ const wake = (() => {
     requestAnimationFrame(frame);
   }
   Soundscape.mute(muted);
-  go('front');
+  const landing = () => go(inviteCode() ? 'join' : 'front');
+  addEventListener('hashchange', () => {
+    if (page === 'front' || page === 'join') landing();
+  });
+  landing();
   requestAnimationFrame(frame);
   return {
     net,

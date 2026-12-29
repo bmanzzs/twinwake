@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 const out = process.env.TWIN_SHOTS || tmpdir(),
-  file = pathToFileURL(resolve('release/Twinwake.html')).href;
+  file = process.env.TWIN_URL || pathToFileURL(resolve('release/Twinwake.html')).href;
 const view = async (b, name) => {
   await wait(0.58);
   await b.shot(join(out, name + '.jpg'));
@@ -29,21 +29,33 @@ let b;
 try {
   await a.go(file);
   await wait(0.75);
-  await page(a, 'front');
+  await page(a, 'front', 20000);
   await view(a, 'title');
   if (process.argv.includes('online')) {
     b = await open('Mist', { size: '1280x720' });
-    await b.go(file);
-    await wait(1);
-    if (process.argv.includes('relay'))
-      for (const t of [a, b]) await t.ev('Link.prototype.wire=function(){this.icF=1}');
     await tap(a, 'host');
     await page(a, 'wait');
-    await tap(b, 'join');
     const code = await a.ev('Net.code');
-    await b.ev("document.getElementById('code').value='" + code + "'");
-    await tap(b, 'connect');
     await view(a, 'room');
+    if (process.argv.includes('invite')) {
+      // Capture the exact copied URL without replacing the user's clipboard.
+      await a.ev('navigator.clipboard.writeText=async s=>{window.testInvite=s}');
+      await tap(a, 'invite');
+      const url = await a.ev('window.testInvite');
+      assert.equal(url, new URL('#join=' + code, file).href);
+      await b.go(url);
+      await page(b, 'join', 20000);
+      await view(b, 'invitation');
+      assert.equal(await b.ev('document.getElementById("connect").textContent'), 'Join room');
+    } else {
+      await b.go(file);
+      await page(b, 'front', 20000);
+      await tap(b, 'join');
+      await b.ev("document.getElementById('code').value='" + code + "'");
+    }
+    if (process.argv.includes('relay'))
+      for (const t of [a, b]) await t.ev('Link.prototype.wire=function(){this.icF=1}');
+    await tap(b, 'connect');
     await page(b, 'ready', 45000);
     console.log('Two peers joined', await a.ev('Net.info()'), await b.ev('Net.info()'));
     if (process.argv.includes('relay')) assert.equal(await a.ev('Net.relay'), true);
